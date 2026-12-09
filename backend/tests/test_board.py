@@ -414,6 +414,42 @@ async def test_cannot_remove_default_format(client: AsyncClient) -> None:
     assert resp.status_code == 400
 
 
+async def test_rename_default_format_keeps_season(client: AsyncClient) -> None:
+    before = (await client.get("/board")).json()["formats"][0]
+    resp = await client.patch(f"/board/formats/{before['id']}", json={"name": "  Cube  "})
+    assert resp.status_code == 200
+    body = resp.json()
+    renamed = body["formats"][0]
+    assert renamed["name"] == "Cube"
+    assert renamed["season_id"] == before["season_id"]
+    assert body["events"][0]["kind"] == "format_renamed"
+    assert body["events"][0]["message"] == f"{before['name']} renamed to Cube"
+
+
+async def test_rename_unchanged_name_logs_nothing(client: AsyncClient) -> None:
+    before = (await client.get("/board")).json()["formats"][0]
+    resp = await client.patch(f"/board/formats/{before['id']}", json={"name": before["name"]})
+    assert resp.status_code == 200
+    assert resp.json()["events"] == []
+
+
+async def test_rename_format_rejects_blank_name(client: AsyncClient) -> None:
+    fid = await _default_format_id(client)
+    resp = await client.patch(f"/board/formats/{fid}", json={"name": "   "})
+    assert resp.status_code == 400
+
+
+async def test_rename_format_rejects_long_name(client: AsyncClient) -> None:
+    fid = await _default_format_id(client)
+    resp = await client.patch(f"/board/formats/{fid}", json={"name": "x" * 65})
+    assert resp.status_code == 422
+
+
+async def test_rename_unknown_format_not_found(client: AsyncClient) -> None:
+    resp = await client.patch("/board/formats/99999", json={"name": "Cube"})
+    assert resp.status_code == 404
+
+
 async def test_move_signup_between_formats(client: AsyncClient) -> None:
     sid = (await client.post("/board/signups", json={"display_name": "A"})).json()["signups"][0]["id"]
     resp = await client.post("/board/formats", json={"name": "ECL"})

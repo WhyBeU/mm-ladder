@@ -154,6 +154,23 @@ class BoardService:
         await self._session.refresh(fmt)
         return fmt
 
+    async def rename_format(self, format_id: int, name: str) -> PodFormat:
+        """Rename a format; its season (and so its seeding) is unchanged."""
+        state = await self._get_or_create_state()
+        fmt = await self._session.get(PodFormat, format_id)
+        if fmt is None:
+            raise NotFoundError("PodFormat", format_id)
+        new_name = name.strip()
+        if not new_name:
+            raise BadRequestError("A format needs a name")
+        if new_name != fmt.name:
+            old_name = fmt.name
+            fmt.name = new_name
+            self._log(state, "format_renamed", f"{old_name} renamed to {new_name}")
+            await self._session.commit()
+            await self._session.refresh(fmt)
+        return fmt
+
     async def remove_format(self, format_id: int) -> None:
         state = await self._get_or_create_state()
         fmt = await self._session.get(PodFormat, format_id)

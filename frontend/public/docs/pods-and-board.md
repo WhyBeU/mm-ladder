@@ -17,6 +17,8 @@ A shared, always-on, public board you can post to Discord each week. Its heading
 4. **Up to two formats:** add a second format (an existing season or a typed
    "Other…" name). The list splits per format, sign-ups can move between them with
    **▲/▼**, and Generate runs **within each format**.
+5. **Rename a format** by clicking its name (or **✎**), the default one included. The
+   season, and so the seeding, stays the same.
 
 **Share sign-up** (beside the intro text) pops up a QR code for the sign-up page, plus
 **Copy link**: hold it up or put it on screen in store.

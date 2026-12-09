@@ -80,6 +80,7 @@ export default function RegistrationBoard() {
     onError: (e: Error) => setError(e.message),
   });
   const run = (fn: () => Promise<ApiBoard>) => action.mutate(fn);
+  const renameFormat = (fmt: ApiBoardFormat, name: string) => run(() => boardApi.renameFormat(fmt.id, name));
 
   const multi = formats.length > 1;
   const defaultFormat = formats[0];
@@ -171,6 +172,8 @@ export default function RegistrationBoard() {
           <div style={{ flex: "7 1 320px", color: "var(--parchment)", fontSize: 17, lineHeight: 1.5 }}>
             <p style={{ margin: "0 0 6px" }}>
               <strong>Playing Monday?</strong> Select your name from the Roster.
+              {/* The ▲/▼ arrows only exist once a second format is on the board. */}
+              {multi && " If you want to play an alternate format, select from the list. Move between formats using the arrows next to your name."}
             </p>
             <p style={{ margin: "0 0 6px" }}>
               <strong style={{ color: "var(--accent-400)" }}>First time with us?</strong> Add yourself as an Extra.
@@ -290,6 +293,17 @@ export default function RegistrationBoard() {
                 />
               )}
 
+              {!multi && defaultFormat && (
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
+                  <FormatName format={defaultFormat} onRename={(name) => renameFormat(defaultFormat, name)} />
+                  {signups.length > 0 && (
+                    <button onClick={() => markAllPresent(null)} style={{ ...smallBtnStyle, marginLeft: "auto" }}>
+                      Mark all present
+                    </button>
+                  )}
+                </div>
+              )}
+
               {signups.length === 0 ? (
                 <p style={{ color: "var(--parchment-faint)", fontSize: 13, padding: "8px 2px" }}>No-one has signed up yet.</p>
               ) : multi ? (
@@ -304,30 +318,24 @@ export default function RegistrationBoard() {
                     onRemove={(s) => run(() => boardApi.removeSignup(s.id))}
                     onMove={(s, formatId) => run(() => boardApi.moveSignup(s.id, formatId))}
                     onMarkAll={() => markAllPresent(fmt.id)}
+                    onRename={(name) => renameFormat(fmt, name)}
                     onRemoveFormat={fmt.ordinal === 2 ? () => run(() => boardApi.removeFormat(fmt.id)) : undefined}
                   />
                 ))
               ) : (
-                <>
-                  <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 6 }}>
-                    <button onClick={() => markAllPresent(null)} style={smallBtnStyle}>
-                      Mark all present
-                    </button>
-                  </div>
-                  <ul style={listStyle}>
-                    {signups.map((s) => (
-                      <SignupRow
-                        key={s.id}
-                        signup={s}
-                        formats={formats}
-                        metric={fmtMetric(method, metricsForSignup(s))}
-                        onTogglePresent={() => run(() => boardApi.setPresent(s.id, !s.present))}
-                        onRemove={() => run(() => boardApi.removeSignup(s.id))}
-                        onMove={(formatId) => run(() => boardApi.moveSignup(s.id, formatId))}
-                      />
-                    ))}
-                  </ul>
-                </>
+                <ul style={listStyle}>
+                  {signups.map((s) => (
+                    <SignupRow
+                      key={s.id}
+                      signup={s}
+                      formats={formats}
+                      metric={fmtMetric(method, metricsForSignup(s))}
+                      onTogglePresent={() => run(() => boardApi.setPresent(s.id, !s.present))}
+                      onRemove={() => run(() => boardApi.removeSignup(s.id))}
+                      onMove={(formatId) => run(() => boardApi.moveSignup(s.id, formatId))}
+                    />
+                  ))}
+                </ul>
               )}
 
               <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
@@ -435,6 +443,7 @@ function FormatSection({
   onRemove,
   onMove,
   onMarkAll,
+  onRename,
   onRemoveFormat,
 }: {
   format: ApiBoardFormat;
@@ -445,13 +454,14 @@ function FormatSection({
   onRemove: (s: ApiBoardSignup) => void;
   onMove: (s: ApiBoardSignup, formatId: number) => void;
   onMarkAll: () => void;
+  onRename: (name: string) => void;
   onRemoveFormat?: () => void;
 }) {
   const present = rows.filter((s) => s.present).length;
   return (
     <div style={{ marginBottom: 14, border: "1px solid var(--ink-700)", borderRadius: 8, padding: "8px 10px" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-        <span className="font-display" style={{ fontSize: 14, color: "var(--parchment)" }}>{format.name}</span>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6, flexWrap: "wrap" }}>
+        <FormatName format={format} onRename={onRename} />
         <span style={{ fontSize: 11, color: "var(--parchment-faint)", fontFamily: "var(--font-mono)" }}>
           {present}/{rows.length}
         </span>
@@ -490,6 +500,62 @@ function FormatSection({
   );
 }
 
+/** A format's name; click it (or the pencil) to rename it inline. Enter saves, Escape cancels. */
+function FormatName({ format, onRename }: { format: ApiBoardFormat; onRename: (name: string) => void }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(format.name);
+
+  if (!editing) {
+    return (
+      <button
+        onClick={() => {
+          setDraft(format.name);
+          setEditing(true);
+        }}
+        aria-label={`Rename ${format.name}`}
+        title="Rename format"
+        style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "none", border: "none", padding: "2px 0", cursor: "pointer", fontFamily: "inherit" }}
+      >
+        <span className="font-display" style={{ fontSize: 14, color: "var(--parchment)" }}>
+          {format.name}
+        </span>
+        <span aria-hidden style={{ fontSize: 12, color: "var(--parchment-faint)" }}>
+          ✎
+        </span>
+      </button>
+    );
+  }
+
+  const name = draft.trim();
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!name) return;
+        if (name !== format.name) onRename(name);
+        setEditing(false);
+      }}
+      style={{ display: "inline-flex", gap: 4, alignItems: "center" }}
+    >
+      <input
+        autoFocus
+        value={draft}
+        maxLength={64}
+        aria-label="Format name"
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => e.key === "Escape" && setEditing(false)}
+        style={{ ...inputStyle, width: 150, padding: "3px 8px", fontSize: 13 }}
+      />
+      <button type="submit" disabled={!name} style={{ ...smallBtnStyle, padding: "3px 8px", fontSize: 11, opacity: name ? 1 : 0.5 }}>
+        Save
+      </button>
+      <button type="button" onClick={() => setEditing(false)} style={{ ...smallBtnStyle, padding: "3px 8px", fontSize: 11 }}>
+        Cancel
+      </button>
+    </form>
+  );
+}
+
 function SignupRow({
   signup,
   formats,
@@ -524,7 +590,7 @@ function SignupRow({
       </span>
       {metric != null && <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--parchment-faint)" }}>{metric}</span>}
       {showArrows && (
-        <span style={{ display: "inline-flex", gap: 2 }}>
+        <span style={{ display: "inline-flex", gap: 4 }}>
           <button onClick={() => up && onMove(up.id)} disabled={!up} aria-label="Move up a format" style={arrowBtnStyle(!up)}>
             ▲
           </button>
@@ -696,8 +762,10 @@ const smallBtnStyle: React.CSSProperties = {
 
 function arrowBtnStyle(disabled: boolean): React.CSSProperties {
   return {
-    padding: "0 6px",
-    fontSize: 10,
+    // Wide enough to hit reliably with a thumb.
+    minWidth: 36,
+    padding: "2px 10px",
+    fontSize: 11,
     cursor: disabled ? "default" : "pointer",
     borderRadius: 5,
     border: "1px solid var(--ink-600)",

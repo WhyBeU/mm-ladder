@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class SignupCreateRequest(BaseModel):
@@ -14,6 +14,11 @@ class SignupPatchRequest(BaseModel):
 class FormatCreateRequest(BaseModel):
     season_id: int | None = None
     name: str | None = None
+
+
+class FormatPatchRequest(BaseModel):
+    # Matches PodFormat.name's String(64).
+    name: str = Field(max_length=64)
 
 
 class FormatGenerateGroup(BaseModel):

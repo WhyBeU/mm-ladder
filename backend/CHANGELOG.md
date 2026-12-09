@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.19.0] - 2026-12-09 — Rename board formats
+
+### Added
+
+- **`PATCH /board/formats/{id}`** with `{"name": ...}` renames a board format, the default one
+  included. The name is trimmed; blank → 400, over 64 characters → 422, unknown id → 404. The
+  season link (and so seeding) is untouched. Logs a `format_renamed` event, unless the name is
+  unchanged.
+
 ## [0.18.2] - 2026-10-07 — Production API down: SQLAlchemy 2.1 dropped greenlet
 
 ### Fixed
