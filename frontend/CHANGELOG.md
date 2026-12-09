@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [0.16.0] — 2026-12-09 — Rename board formats, alternate-format hint & wider arrows
+
+### Added
+
+- **Rename a format on the Sign Up board.** Click a format's name (or its ✎) to edit it inline;
+  Enter saves, Escape cancels. Works for the default format too, whose name now shows above the
+  sign-up list even with a single format. Renaming keeps the format's season, so seeding is
+  unchanged. Needs backend v0.19.0.
+- **Alternate-format hint.** When a second format is on the board, the intro adds "If you want to
+  play an alternate format, select from the list. Move between formats using the arrows next to
+  your name."
+
+### Changed
+
+- **Wider ▲/▼ format-switch arrows** on each sign-up, so they're easier to hit on a phone.
+
 ## [0.15.0] — 2026-11-24 — Sign Up page wording, dated heading & pod-maker retired
 
 ### Changed

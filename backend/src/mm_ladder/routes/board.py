@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from mm_ladder.deps import BoardServiceDep
 from mm_ladder.interface.board import (
     FormatCreateRequest,
+    FormatPatchRequest,
     GenerateRequest,
     PodCodePatchRequest,
     SignupCreateRequest,
@@ -43,6 +44,12 @@ async def get_board(service: BoardServiceDep) -> BoardRead:
 @router.post("/formats", response_model=BoardRead)
 async def add_format(data: FormatCreateRequest, service: BoardServiceDep) -> BoardRead:
     await service.add_format(data)
+    return await _board(service)
+
+
+@router.patch("/formats/{format_id}", response_model=BoardRead)
+async def rename_format(format_id: int, data: FormatPatchRequest, service: BoardServiceDep) -> BoardRead:
+    await service.rename_format(format_id, data.name)
     return await _board(service)
 
 

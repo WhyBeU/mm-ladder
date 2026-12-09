@@ -80,6 +80,7 @@ async function req<T>(method: string, path: string, body?: unknown): Promise<T> 
 export const boardApi = {
   get: () => req<ApiBoard>("GET", "/board"),
   addFormat: (body: { season_id?: number; name?: string }) => req<ApiBoard>("POST", "/board/formats", body),
+  renameFormat: (id: number, name: string) => req<ApiBoard>("PATCH", `/board/formats/${id}`, { name }),
   removeFormat: (id: number) => req<ApiBoard>("DELETE", `/board/formats/${id}`),
   addSignup: (body: { player_id?: number; display_name?: string }) =>
     req<ApiBoard>("POST", "/board/signups", body),
